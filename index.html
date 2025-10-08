@@ -1,22 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard IOT</title>
+    <title>Dashboard Iot </title>
+    <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body> 
     <h2>monitoramento DHT11</h2>
-    <canvas> id= "grafico"width="400"height="200"</canvas>
-
+    <canvas id="grafico" width="400" height="200"></canvas>
     <script>
         const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
 
-        const label = [];
+        const labels = [];
         const tempData = [];
         const humData = [];
 
-        const ctx = document.getElementById("grafico").getContext("2d");
-    </script>
+        const ctx = document.getElementById('grafico').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    
+                    {   label: "temperatura (°C)", data: tempData, borderColor: 'rgba(255, 99, 132, 1)', fill: false},
+                    { label: "umidade (%)", data: humData, borderColor: 'rgba(54, 162, 235, 1)', fill: false}
+                ]
+            }
+        });
+        client.on("conect", () => {
+            console.log("conectado ao broker MQTT");
+            client.subscribe("senai/iot/dht11");
+        });
+        client.on("message", (topic, message) => {
+            const data = JSON.parse(message.toString());
+            const time = new Date().toLocaleTimeString();
+
+            labels.push(time);
+            tempData.push(data.temperatura);
+            humData.push(data.umidade);
+
+            if (labels.length > 20) {
+                labels.shift(); tempData.shift(); humData.shift();
+            }
+
+            chart.update();
+        });
+        </script>
 </body>
-</html></html>
+</html>
